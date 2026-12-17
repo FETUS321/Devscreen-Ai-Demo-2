@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevScreen.AI - Guided Assessment</title>
+  <link rel="stylesheet" href="session-eval.css" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="swal-helper.js"></script>
+  <script src="auth.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.39.0/min/vs/loader.min.js"></script>
+</head>
+<body>
+  <header class="eval-header">
+    <div class="logo">
+      <span>DevScreen<span class="brand-accent">.AI</span></span>
+    </div>
+
+    <div class="header-center">
+      <div class="stepper">
+        <div class="step active" id="step-1">
+          <div class="step-num">1</div><div class="step-label">System Design</div>
+        </div><div class="step-line"></div>
+        <div class="step pending" id="step-2">
+          <div class="step-num">2</div><div class="step-label">Database &amp; Code</div>
+        </div><div class="step-line"></div>
+        <div class="step pending" id="step-3">
+          <div class="step-num">3</div><div class="step-label">Review</div>
+        </div>
+      </div>
+      <div class="timer" id="session-timer">02:00:00</div>
+    </div>
+
+    <div class="header-right">
+      <button type="button" class="theme-toggle" id="theme-toggle-btn" onclick="toggleWorkspaceTheme()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <span id="theme-toggle-label">Dark Theme</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="eval-layout">
+    <aside class="ai-panel hidden" id="ai-panel">
+      <div class="panel-header">
+        <h3>AI Tech Lead</h3>
+        <span class="badge prompt-guard">PROMPT GUARD: ON</span>
+      </div>
+
+      <div class="mission-brief" id="dynamic-mission-brief">
+        <strong>Role Track:</strong> Fullstack Architect<br />
+        <strong>Status:</strong> Under Evaluation
+      </div>
+
+      <div class="chat-container" id="chat-box">
+        <div class="message ai">
+          <strong>AI Lead:</strong> Welcome to your challenge workspace. Please thoroughly review the requirements provided on the right interface. Coordinate your design thoughts with me here before moving forward.
+        </div>
+      </div>
+
+      <div class="chat-input">
+        <textarea id="user-input" placeholder="Explain your implementation or ask questions..."></textarea>
+        <button type="button" onclick="sendMessage()">Send</button>
+      </div>
+    </aside>
+
+    <section class="workspace-panel">
+      <div class="panel-header workspace-nav">
+        <div class="nav-group">
+          <button type="button" class="btn-nav" id="btn-prev" onclick="handlePrevSession()" disabled>&larr; Back</button>
+          <h3 id="workspace-title">System Architecture Requirements</h3>
+        </div>
+        <div class="nav-group">
+          <button type="button" class="btn-action hidden" id="btn-run" onclick="updateLivePreview()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg> Run Code
+          </button>
+          <button type="button" class="btn-nav primary" id="btn-next" onclick="handleNextSession()">Next Session &rarr;</button>
+        </div>
+      </div>
+
+      <div class="workspace-content">
+        <div id="view-task" class="view-container active">
+          <div class="task-title" style="font-size: 1.4rem; font-weight: 800; margin-bottom: 6px; color:var(--text);">Project Assignment Brief</div>
+          <div class="task-subtitle" style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 18px;">Review the requirements below. Your countdown timer will begin when you click Next Session.</div>
+
+          <div id="assigned-task-text" class="task-text-box">Loading assignment configurations from local storage...</div>
+        </div>
+
+        <div id="view-editor" class="editor-workspace-wrapper hidden">
+          <div class="file-selector-tabs">
+            <button type="button" class="file-tab-btn" id="tab-project-brief" onclick="showInlineBrief()">Project Brief</button>
+            <button type="button" class="file-tab-btn active" id="tab-index-html" onclick="selectCodeTab('index.html')">index.html</button>
+            <button type="button" class="file-tab-btn" id="tab-style-css" onclick="selectCodeTab('style.css')">style.css</button>
+            <button type="button" class="file-tab-btn" id="tab-script-js" onclick="selectCodeTab('script.js')">script.js</button>
+            <button type="button" class="file-tab-btn" id="tab-component-ts" onclick="selectCodeTab('component.ts')">component.ts</button>
+            <button type="button" class="file-tab-btn" id="tab-query-sql" onclick="selectCodeTab('query.sql')">query.sql</button>
+          </div>
+
+          <div class="workspace-split" id="workspace-splitter-layout">
+            <div class="code-section" id="code-pane-container">
+              <div class="preview-bar">
+                <span id="editor-pane-label">SOURCE CODE EDITOR</span>
+                <span style="color:var(--primary); font-family:'JetBrains Mono',monospace;">UTF-8</span>
+              </div>
+              <div id="monaco-container" style="height: calc(100% - 32px);"></div>
+              <div id="inline-brief-panel" class="hidden" style="height: calc(100% - 32px); overflow-y:auto; padding:24px; background:var(--panel); color:var(--text);">
+                <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--primary); margin-bottom:6px;">Project Brief Reference</div>
+                <div style="font-size:1.15rem; font-weight:800; margin-bottom:14px;">Project Assignment Brief</div>
+                <div id="inline-brief-text" class="task-text-box" style="background:var(--bg);"></div>
+              </div>
+            </div>
+
+            <div class="gutter-resizer" id="workspace-resizer-gutter">
+              <div class="gutter-handle"></div>
+            </div>
+
+            <div class="preview-section" id="preview-pane-container">
+              <div class="preview-bar">
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <div class="preview-status-dot"></div>
+                  <span>Live Web Preview</span>
+                </div>
+              </div>
+              <div style="position: relative; flex: 1;">
+                <div class="iframe-overlay" id="iframe-drag-overlay"></div>
+                <iframe id="web-preview-iframe"></iframe>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentStep = 1;
+    let timerStarted = false;
+    let timerInterval = null;
+
+    function toggleWorkspaceTheme() {
+      const root = document.documentElement;
+      const isDark = root.getAttribute('data-theme') === 'dark';
+      const label = document.getElementById('theme-toggle-label');
+      if (!isDark) {
+        root.setAttribute('data-theme', 'dark');
+        label.textContent = 'Light Theme';
+        if (window.monaco) monaco.editor.setTheme('vs-dark');
+      } else {
+        root.removeAttribute('data-theme');
+        label.textContent = 'Dark Theme';
+        if (window.monaco) monaco.editor.setTheme('vs');
+      }
+    }
+
+    function startCountdownTimer() {
+      if (timerStarted) return;
+      timerStarted = true;
+      let remainingSeconds = 2 * 60 * 60;
+      const timerEl = document.getElementById('session-timer');
+      if (!timerEl) return;
+      timerInterval = setInterval(() => {
+        if (remainingSeconds > 0) remainingSeconds--;
+        const hrs = String(Math.floor(remainingSeconds / 3600)).padStart(2, '0');
+        const mins = String(Math.floor((remainingSeconds % 3600) / 60)).padStart(2, '0');
+        const secs = String(remainingSeconds % 60).padStart(2, '0');
+        timerEl.textContent = `${hrs}:${mins}:${secs}`;
+      }, 1000);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      let user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+      let dbUser = null;
+
+      if (typeof getDB === 'function' && user) {
+        const db = getDB();
+        dbUser = db.users.find(u => u.id === user.id);
+      } else {
+        const localUser = localStorage.getItem("loggedInUser");
+        if (localUser) {
+          dbUser = { username: localUser, track: localStorage.getItem("userRole") || "fullstack", task: null };
+        }
+      }
+
+      const taskTextElement = document.getElementById('assigned-task-text');
+      const briefContent = (dbUser && dbUser.task)
+        ? dbUser.task
+        : "Task Requirement Specification:\nBuild a high-performance interactive application widget. Your assignment involves managing responsive system assets, defining appropriate database relational entities, and tuning dynamic interface updates.";
+      taskTextElement.textContent = briefContent;
+      const inlineBriefEl = document.getElementById('inline-brief-text');
+      if (inlineBriefEl) inlineBriefEl.textContent = briefContent;
+
+      const trackLabel = dbUser ? (dbUser.track || 'fullstack') : 'fullstack';
+      document.getElementById('dynamic-mission-brief').innerHTML = `<strong>Role Track:</strong> ${trackLabel.toUpperCase()}<br><strong>Status:</strong> Under Evaluation`;
+
+      updateUIState();
+      initSplitResizer();
+    });
+
+    function handleNextSession() {
+      if (currentStep === 1 && !timerStarted) {
+        csConfirm({
+          title: 'Timer Starting Now!',
+          text: 'The 02:00:00 countdown timer will start immediately when you enter Database & Code. Once started, the timer cannot be paused.',
+          confirmText: 'Start Timer & Continue',
+          cancelText: 'Keep Reading Brief',
+          icon: 'warning',
+          danger: true
+        }).then((confirmed) => {
+          if (confirmed) {
+            startCountdownTimer();
+            currentStep = 2;
+            window.currentStep = currentStep;
+            updateUIState();
+          }
+        });
+        return;
+      }
+
+      if (currentStep < 3) {
+        currentStep++;
+        window.currentStep = currentStep;
+        updateUIState();
+      } else {
+        csConfirm({
+          title: 'Final Submission Warning',
+          text: 'Once submitted, you cannot edit your code or chat answers. Submit your implementation to the evaluation team now?',
+          confirmText: 'Yes, Submit Final Project',
+          cancelText: 'Keep Editing',
+          icon: 'warning',
+          danger: true
+        }).then((confirmed) => {
+          if (confirmed) {
+            let user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+            if (user && typeof completeAssessment === 'function') {
+              completeAssessment(user.id, { score: 'Awaiting Review' });
+            }
+            csAlert('Submission Recorded', 'Your assessment has been submitted successfully.', 'success')
+              .then(() => { window.location.href = 'candidate-dashboard.html'; });
+          }
+        });
+      }
+    }
+
+    function handlePrevSession() {
+      if (currentStep > 1) {
+        currentStep--;
+        window.currentStep = currentStep;
+        updateUIState();
+      }
+    }
+
+    function showInlineBrief() {
+      document.querySelectorAll('.file-tab-btn').forEach(btn => btn.classList.remove('active'));
+      const briefTab = document.getElementById('tab-project-brief');
+      if (briefTab) briefTab.classList.add('active');
+      document.getElementById('monaco-container').classList.add('hidden');
+      document.getElementById('inline-brief-panel').classList.remove('hidden');
+      document.getElementById('editor-pane-label').textContent = 'PROJECT BRIEF';
+    }
+
+    function selectCodeTab(fileName) {
+      document.getElementById('inline-brief-panel').classList.add('hidden');
+      document.getElementById('monaco-container').classList.remove('hidden');
+      document.getElementById('editor-pane-label').textContent = 'SOURCE CODE EDITOR';
+      if (typeof switchWorkspaceFile === 'function') {
+        switchWorkspaceFile(fileName);
+      }
+      if (window.monacoEditorInstance) {
+        window.monacoEditorInstance.layout();
+      }
+    }
+
+    function updateUIState() {
+      const aiPanel = document.getElementById('ai-panel');
+      const viewTask = document.getElementById('view-task');
+      const viewEditor = document.getElementById('view-editor');
+      const wsTitle = document.getElementById('workspace-title');
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+      const btnRun = document.getElementById('btn-run');
+
+      document.querySelectorAll('.step').forEach(el => el.className = 'step pending');
+
+      if (currentStep === 1) {
+        if (aiPanel) aiPanel.classList.add('hidden');
+        viewTask.classList.remove('hidden');
+        viewTask.classList.add('active');
+        viewEditor.classList.add('hidden');
+        btnRun.classList.add('hidden');
+        wsTitle.textContent = "System Architecture Requirements";
+        document.getElementById('step-1').className = 'step active';
+        btnPrev.disabled = true;
+        btnNext.innerText = "Next Session \u2192";
+      } else {
+        if (aiPanel) aiPanel.classList.remove('hidden');
+        viewTask.classList.add('hidden');
+        viewTask.classList.remove('active');
+        viewEditor.classList.remove('hidden');
+        viewEditor.className = "editor-workspace-wrapper";
+        btnRun.classList.remove('hidden');
+        btnPrev.disabled = false;
+
+        if (currentStep === 2) {
+          wsTitle.textContent = "Database & Architecture Implementation";
+          document.getElementById('step-1').className = 'step completed';
+          document.getElementById('step-2').className = 'step active';
+          btnNext.innerText = "Next Session \u2192";
+        } else if (currentStep === 3) {
+          wsTitle.textContent = "Application Testing & Deployment Controls";
+          document.getElementById('step-1').className = 'step completed';
+          document.getElementById('step-2').className = 'step completed';
+          document.getElementById('step-3').className = 'step active';
+          btnNext.innerText = "Submit Project \u2713";
+        }
+
+        if (window.monacoEditorInstance) {
+          window.monacoEditorInstance.layout();
+        }
+      }
+    }
+
+    function initSplitResizer() {
+      const gutter = document.getElementById('workspace-resizer-gutter');
+      const codePane = document.getElementById('code-pane-container');
+      const container = document.getElementById('workspace-splitter-layout');
+      const overlay = document.getElementById('iframe-drag-overlay');
+
+      if (!gutter || !codePane || !container) return;
+
+      gutter.addEventListener('mousedown', function(e) {
+        e.preventDefault();
+        overlay.style.display = 'block';
+        gutter.classList.add('resizing');
+        document.addEventListener('mousemove', handleMouseMove);
+        document.addEventListener('mouseup', handleMouseUp);
+      });
+
+      function handleMouseMove(e) {
+        if (window.innerWidth <= 768) return;
+        const containerRect = container.getBoundingClientRect();
+        let currentLeftX = e.clientX - containerRect.left;
+        let percentageWidth = (currentLeftX / containerRect.width) * 100;
+        if (percentageWidth < 20) percentageWidth = 20;
+        if (percentageWidth > 80) percentageWidth = 80;
+        codePane.style.width = percentageWidth + '%';
+        if (window.monacoEditorInstance) window.monacoEditorInstance.layout();
+      }
+
+      function handleMouseUp() {
+        overlay.style.display = 'none';
+        gutter.classList.remove('resizing');
+        document.removeEventListener('mousemove', handleMouseMove);
+        document.removeEventListener('mouseup', handleMouseUp);
+        if (window.monacoEditorInstance) window.monacoEditorInstance.layout();
+      }
+    }
+  </script>
+  <script src="session-eval.js"></script>
+</body>
+</html>

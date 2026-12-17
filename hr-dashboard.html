@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pre-Screen Pipeline | DevScreen Enterprise</title>
+  <link rel="stylesheet" href="codesignal-ui.css" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="swal-helper.js"></script>
+  <script src="auth.js"></script>
+</head>
+<body>
+  <header class="cs-topbar">
+    <div class="cs-topbar-left">
+      <a class="cs-brand" href="hr-dashboard.html">
+        <span>DevScreen<span style="color:var(--cs-blue);">.AI</span></span>
+      </a>
+      <nav class="cs-nav-links" aria-label="HR Navigation">
+        <a class="cs-nav-link active" href="hr-dashboard.html">Candidates</a>
+        <a class="cs-nav-link" href="research-references.html">Assessment Framework</a>
+      </nav>
+    </div>
+    <div class="cs-topbar-right">
+      <button type="button" class="btn-outline" onclick="logout()">Sign Out</button>
+    </div>
+  </header>
+
+  <main class="cs-container">
+    <div class="cs-page-head">
+      <div>
+        <h1>Candidate Pipeline</h1>
+        <p>Assign tracks, customize tasks, and review results.</p>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <a class="btn-outline" href="research-references.html">Scoring Methodology</a>
+        <button type="button" class="btn-action">+ Invite Candidate</button>
+      </div>
+    </div>
+
+    <section class="cs-kpi-grid" aria-label="Assessment Overview">
+      <div class="cs-card cs-kpi">
+        <div class="cs-kpi-label">Active Pipeline</div>
+        <div class="cs-kpi-val">3</div>
+        <div class="cs-kpi-sub">Standardized Engineering Tracks</div>
+      </div>
+      <div class="cs-card cs-kpi">
+        <div class="cs-kpi-label">Assessment Blueprint</div>
+        <div class="cs-kpi-val">3 Steps</div>
+        <div class="cs-kpi-sub">Design · Live IDE · Review</div>
+      </div>
+      <div class="cs-card cs-kpi">
+        <div class="cs-kpi-label">Integrity Shield</div>
+        <div class="cs-kpi-val">Active</div>
+        <div class="cs-kpi-sub">Telemetry &amp; Prompt Guard</div>
+      </div>
+      <div class="cs-card cs-kpi">
+        <div class="cs-kpi-label">Avg. Screen Duration</div>
+        <div class="cs-kpi-val">120m</div>
+        <div class="cs-kpi-sub">Real-world work sample</div>
+      </div>
+    </section>
+
+    <section class="cs-card">
+      <div class="cs-card-header">
+        <h2 style="font-size:1rem; font-weight:700; color:var(--cs-navy);">Active Candidates</h2>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Candidate</th>
+              <th>Assigned Track &amp; Configuration</th>
+              <th>Status</th>
+              <th>Score / Review</th>
+              <th>Coding Report</th>
+            </tr>
+          </thead>
+          <tbody id="candidate-list">
+            <!-- Populated by original hr-dashboard.js -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="hr-dashboard.js"></script>
+</body>
+</html>

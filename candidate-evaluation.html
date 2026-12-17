@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Certified Coding Report | DevScreen Enterprise</title>
+  <link rel="stylesheet" href="codesignal-ui.css" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="swal-helper.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="auth.js"></script>
+  <style>
+    .eval-wrapper { display: flex; flex-direction: column; gap: 20px; }
+
+    /* CodeSignal-style Certified Report Header */
+    .cert-banner {
+      background: linear-gradient(135deg, #0a192f 0%, #0d2b5c 70%, #0052cc 100%);
+      color: #ffffff;
+      border-radius: var(--radius-md);
+      padding: 24px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .profile-info { display: flex; align-items: center; gap: 16px; }
+    .avatar {
+      width: 58px; height: 58px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      display: flex; justify-content: center; align-items: center;
+      font-size: 1.4rem; font-weight: 800; color: #ffffff;
+    }
+    .profile-details h2 { font-size: 1.4rem; font-weight: 800; margin-bottom: 3px; }
+    .profile-details p { color: #cbd5e1; font-size: 0.86rem; }
+
+    .cert-score-box {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+      padding: 12px 20px;
+      text-align: right;
+      min-width: 190px;
+    }
+    .cert-score-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #bfdbfe; }
+    .cert-score-num { font-size: 2rem; font-weight: 800; line-height: 1.1; margin: 2px 0; }
+    .cert-score-num span { font-size: 0.95rem; font-weight: 500; color: #cbd5e1; }
+    .badge-status {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      background: #ecfdf5; color: #047857; font-size: 0.72rem; font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    /* Meta Row */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      padding: 18px 24px;
+    }
+    .metric-col { padding-right: 16px; border-right: 1px solid var(--border); }
+    .metric-col:last-child { border-right: none; padding-right: 0; }
+    .metric-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--cs-muted); margin-bottom: 6px; }
+    .metric-value { font-size: 1.05rem; font-weight: 700; color: var(--cs-navy); }
+    .skill-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+    .skill-tag {
+      background: var(--cs-blue-soft); color: var(--cs-blue); border: 1px solid var(--cs-blue-border);
+      padding: 3px 9px; border-radius: 4px; font-size: 0.76rem; font-weight: 600;
+    }
+
+    /* Main 3-Column Grid */
+    .grid-layout { display: grid; grid-template-columns: 1fr 1fr 1.35fr; gap: 20px; align-items: start; }
+    .section-title {
+      font-size: 0.94rem; font-weight: 700; color: var(--cs-navy);
+      margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .big-subscore { font-size: 2rem; font-weight: 800; color: var(--cs-navy); line-height: 1.1; }
+    .big-subscore span { font-size: 0.95rem; font-weight: 500; color: var(--cs-muted); }
+    .mini-text { font-size: 0.78rem; font-weight: 600; color: var(--success); margin-top: 3px; }
+
+    .chart-wrap { position: relative; height: 195px; width: 100%; display: flex; justify-content: center; align-items: center; margin-top: 14px; }
+    .doughnut-center { position: absolute; text-align: center; }
+    .doughnut-center h2 { font-size: 1.65rem; font-weight: 800; color: var(--cs-navy); }
+
+    /* Progress Bars (used by original candidate-evaluation.js) */
+    .progress-list { display: flex; flex-direction: column; gap: 11px; margin-top: 14px; }
+    .progress-item { display: flex; align-items: center; justify-content: space-between; font-size: 0.82rem; font-weight: 500; }
+    .progress-label { width: 115px; color: var(--cs-slate); font-weight: 500; }
+    .progress-bar-bg { flex: 1; height: 7px; background: var(--surface-subtle); border-radius: 999px; margin: 0 12px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; border-radius: 999px; }
+    .progress-score { width: 38px; text-align: right; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; color: var(--cs-navy); }
+
+    .mini-card { padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+    .mini-card:last-child { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+    .mini-score { font-size: 1.9rem; font-weight: 800; color: var(--cs-navy); }
+    .mini-score span { font-size: 0.95rem; color: var(--cs-muted); font-weight: 500; }
+
+    /* Timeline */
+    .timeline { display: flex; flex-direction: column; gap: 18px; position: relative; margin-left: 8px; }
+    .timeline::before { content: ''; position: absolute; left: 14px; top: 4px; bottom: 4px; width: 2px; background: var(--border); }
+    .timeline-item { position: relative; padding-left: 42px; }
+    .timeline-icon {
+      position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%;
+      background: var(--cs-blue-soft); color: var(--cs-blue); border: 2px solid #fff;
+      box-shadow: 0 0 0 1px var(--cs-blue-border);
+      display: flex; justify-content: center; align-items: center; font-size: 0.76rem; font-weight: 700;
+    }
+    .timeline-content h4 { font-size: 0.88rem; font-weight: 700; color: var(--cs-navy); margin-bottom: 3px; }
+    .timeline-content p { font-size: 0.82rem; color: var(--cs-slate); line-height: 1.5; }
+
+    @media (max-width: 980px) {
+      .metrics-row { grid-template-columns: repeat(2, 1fr); }
+      .grid-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .metrics-row { grid-template-columns: 1fr; }
+      .metric-col { border-right: none; border-bottom: 1px solid var(--border); padding: 0 0 12px 0; }
+      .metric-col:last-child { border-bottom: none; padding-bottom: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="cs-topbar">
+    <div class="cs-topbar-left">
+      <a class="cs-brand" href="hr-dashboard.html">
+        <span>DevScreen<span style="color:var(--cs-blue);">.AI</span></span>
+      </a>
+    </div>
+    <div class="cs-topbar-right">
+      <button type="button" class="btn-outline" onclick="window.print()">Export PDF</button>
+      <button type="button" class="btn-action" onclick="window.location.href='hr-dashboard.html'">← Back to Candidates</button>
+    </div>
+  </header>
+
+  <main class="cs-container">
+    <div class="eval-wrapper">
+      <!-- Certified Header Banner -->
+      <section class="cert-banner">
+        <div class="profile-info">
+          <div class="avatar" id="c-avatar">?</div>
+          <div class="profile-details">
+            <div class="badge-status" id="c-status">Evaluating</div>
+            <h2 id="c-name">Loading...</h2>
+            <p id="c-role">Applied: Software Engineer</p>
+          </div>
+        </div>
+        <div class="cert-score-box">
+          <div class="cert-score-label">Overall Coding Score</div>
+          <div class="cert-score-num"><span id="c-overall" style="font-size:2rem; color:#fff; font-weight:800;">0.0</span><span> / 10</span></div>
+          <div style="font-size:0.74rem; color:#93c5fd;">Verified Assessment · Oct 26, 2026</div>
+        </div>
+      </section>
+
+      <!-- Metadata Strip -->
+      <section class="cs-card metrics-row">
+        <div class="metric-col">
+          <div class="metric-label">Experience Band</div>
+          <div class="metric-value">3+ Years</div>
+        </div>
+        <div class="metric-col">
+          <div class="metric-label">Verified Stack</div>
+          <div class="skill-tags" id="c-track-tags"></div>
+        </div>
+        <div class="metric-col">
+          <div class="metric-label">Evaluation Engine</div>
+          <div class="metric-value">AI Tech Lead + Rubric</div>
+        </div>
+        <div class="metric-col">
+          <div class="metric-label">Pipeline Stage</div>
+          <div class="metric-value" style="color:var(--cs-blue);">Technical Interview</div>
+        </div>
+      </section>
+
+      <!-- 3-Column Metrics -->
+      <section class="grid-layout">
+        <!-- Col 1 -->
+        <div style="display:flex; flex-direction:column; gap:20px;">
+          <div class="cs-card cs-card-pad">
+            <div class="section-title">Problem Solving Score <span class="badge">Advanced</span></div>
+            <div class="big-subscore"><span id="score-problem" style="font-size:2rem; color:var(--cs-navy); font-weight:800;">0.0</span><span> / 10</span></div>
+            <div class="chart-wrap">
+              <canvas id="chartDoughnut"></canvas>
+              <div class="doughnut-center">
+                <h2 id="doughnut-perc">0%</h2>
+              </div>
+            </div>
+          </div>
+
+          <div class="cs-card cs-card-pad">
+            <div class="section-title">Code Review Skill <span class="badge completed">High Proficiency</span></div>
+            <div class="big-subscore"><span id="score-code" style="font-size:2rem; color:var(--cs-navy); font-weight:800;">0.0</span><span> / 10</span></div>
+            <div class="progress-list" id="code-bars"></div>
+          </div>
+        </div>
+
+        <!-- Col 2 -->
+        <div class="cs-card cs-card-pad">
+          <div class="mini-card">
+            <div class="section-title">Technical Interview</div>
+            <div class="mini-score"><span id="score-tech" style="font-size:1.9rem; color:var(--cs-navy); font-weight:800;">0.0</span><span> / 10</span></div>
+            <div class="progress-list" id="tech-list"></div>
+          </div>
+
+          <div class="mini-card">
+            <div class="section-title">Projects &amp; Portfolio</div>
+            <div class="mini-score"><span id="score-arch" style="font-size:1.9rem; color:var(--cs-navy); font-weight:800;">8.0</span><span> / 10</span></div>
+            <div class="progress-list">
+              <div class="progress-item"><span class="progress-label">Portfolio Site</span><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:80%;background:#059669;"></div></div><span class="progress-score">80%</span></div>
+              <div class="progress-item"><span class="progress-label">Open Source</span><div class="progress-bar-bg"><div class="progress-bar-fill" style="width:60%;background:#0052cc;"></div></div><span class="progress-score">60%</span></div>
+            </div>
+          </div>
+
+          <div class="mini-card">
+            <div class="section-title">Communication &amp; Defense</div>
+            <div class="mini-score"><span id="score-comm" style="font-size:1.9rem; color:var(--cs-navy); font-weight:800;">8.3</span><span> / 10</span></div>
+          </div>
+        </div>
+
+        <!-- Col 3 -->
+        <div style="display:flex; flex-direction:column; gap:20px;">
+          <div class="cs-card cs-card-pad">
+            <div class="section-title">Key Skills Overview <span class="badge">Proficiency Radar</span></div>
+            <div class="chart-wrap" style="height:235px;">
+              <canvas id="chartRadar"></canvas>
+            </div>
+          </div>
+
+          <div class="cs-card cs-card-pad">
+            <div class="section-title">Interviewer Feedback</div>
+            <div class="timeline">
+              <div class="timeline-item">
+                <div class="timeline-icon">A</div>
+                <div class="timeline-content">
+                  <h4>Alice M.</h4>
+                  <p>Candidate demonstrated strong architectural patterns and exciting potential for the role.</p>
+                </div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-icon">B</div>
+                <div class="timeline-content">
+                  <h4>Ben L.</h4>
+                  <p>Interviewer team processes the technical test positively. Recommendation to advance to final round.</p>
+                </div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-icon">C</div>
+                <div class="timeline-content">
+                  <h4>Chris K.</h4>
+                  <p>Highly skilled problem solver. Great communication on alternatives.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cs-card cs-card-pad" style="border-left:4px solid var(--success);">
+            <div class="section-title" style="margin-bottom:8px;">Hiring Recommendation</div>
+            <p style="font-size:0.9rem; font-weight:600; color:var(--cs-navy);">Strong Candidate — Advancing to Final Round.</p>
+            <p style="font-size:0.8rem; color:var(--cs-muted); margin-top:4px;">Verified by Hiring Manager &amp; Automated Rubric Engine</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Research Backing -->
+      <section class="cs-card cs-card-pad">
+        <div class="section-title">Evaluation Criteria &amp; Scientific Backing</div>
+        <p style="font-size:0.85rem; color:var(--cs-muted); margin-bottom:16px;">
+          This candidate was evaluated using metrics grounded in industry standards and peer-reviewed software engineering research.
+        </p>
+        <div id="research-content" style="display:flex; flex-direction:column; gap:14px;"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="candidate-evaluation.js"></script>
+</body>
+</html>
